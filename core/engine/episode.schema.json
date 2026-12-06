@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Developed by Space Insight Org",
+  "title": "Telemetry Split-Doc Episode",
+  "type": "object",
+  "required": [
+    "title",
+    "width",
+    "height",
+    "fps",
+    "duration",
+    "audioFile",
+    "scenes"
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "badgeType": {
+      "type": "string",
+      "enum": [
+        "nasa",
+        "film",
+        "onboard",
+        "archive",
+        "hypothetical",
+        "data",
+        "poll"
+      ]
+    },
+    "mediaItem": {
+      "type": "object",
+      "required": [
+        "type",
+        "src"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "image",
+            "video"
+          ]
+        },
+        "src": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pos": {
+          "type": "string"
+        },
+        "kenBurns": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "clipStart": {
+          "type": "number",
+          "minimum": 0
+        },
+        "badgeType": {
+          "$ref": "#/$defs/badgeType"
+        },
+        "badgeSource": {
+          "type": "string"
+        },
+        "badgeDesc": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "vizBlock": {
+      "type": "object",
+      "required": [
+        "viz"
+      ],
+      "properties": {
+        "viz": {
+          "type": "string",
+          "enum": [
+            "crew_roster",
+            "quote_timeline",
+            "quote_card",
+            "viewfinder_tribute",
+            "orange_banner",
+            "strikethrough_reframe",
+            "binary_verdict",
+            "triple_poll",
+            "crossed_failure",
+            "survival_gauges",
+            "signal_loss",
+            "free_return_arc",
+            "checklist_stamp",
+            "proximity_fuel",
+            "odometer_stamp",
+            "gap_bar",
+            "record_surpass",
+            "lifespan_bar",
+            "stat_triplet",
+            "multiplier_compare",
+            "line_chart",
+            "roadmap_grid",
+            "step_bars",
+            "energy_grid",
+            "thermal_meter",
+            "orbit_loop",
+            "engine_cluster",
+            "altitude_scale"
+          ]
+        },
+        "category": {
+          "type": "string"
+        },
+        "badgeType": {
+          "$ref": "#/$defs/badgeType"
+        },
+        "badgeSource": {
+          "type": "string"
+        },
+        "hookIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "highlightIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "width": {
+      "type": "integer",
+      "const": 1080
+    },
+    "height": {
+      "type": "integer",
+      "const": 1920
+    },
+    "fps": {
+      "type": "integer",
+      "enum": [
+        12,
+        24,
+        30,
+        60
+      ]
+    },
+    "duration": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "audioFile": {
+      "type": "string"
+    },
+    "totalParts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "layout",
+          "part",
+          "eyebrow",
+          "headline"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0
+          },
+          "end": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "hook_full",
+              "cold_open_full",
+              "tall_media",
+              "double_deck"
+            ]
+          },
+          "splitY": {
+            "type": "integer",
+            "minimum": 760,
+            "maximum": 1380
+          },
+          "part": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "eyebrow": {
+            "type": "string"
+          },
+          "headline": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "headlineAccentLine": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "z2": {
+            "$ref": "#/$defs/mediaItem"
+          },
+          "z2_split": {
+            "type": "object",
+            "required": [
+              "left",
+              "right"
+            ],
+            "properties": {
+              "left": {
+                "$ref": "#/$defs/mediaItem"
+              },
+              "right": {
+                "$ref": "#/$defs/mediaItem"
+              }
+            },
+            "additionalProperties": false
+          },
+          "z2_deck": {
+            "$ref": "#/$defs/vizBlock"
+          },
+          "z3": {
+            "$ref": "#/$defs/vizBlock"
+          },
+          "z4": {
+            "$ref": "#/$defs/mediaItem"
+          },
+          "sfx": {
+            "type": "string",
+            "enum": [
+              "none",
+              "woosh",
+              "chapter",
+              "ping",
+              "click",
+              "alert",
+              "stamp"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

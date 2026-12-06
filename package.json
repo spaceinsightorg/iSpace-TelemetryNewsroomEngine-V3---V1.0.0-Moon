@@ -1,0 +1,38 @@
+{
+  "name": "telemetry-split-doc",
+  "version": "1.1.0",
+  "type": "module",
+  "description": "Code-rendered 9:16 broadcast telemetry documentary skill & dual-engine studio for Claude Code, Claude, and Gemini (5 layouts, elastic splitY, 50/50 split footage, 28 procedural motion modules).",
+  "author": "Space Insight Org",
+  "organization": "Space Insight Org",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/daddyjonas125/telemetry-split-doc.git"
+  },
+  "homepage": "https://github.com/daddyjonas125/telemetry-split-doc#readme",
+  "scripts": {
+    "setup": "bash core/scripts/setup.sh",
+    "verify": "node core/scripts/verify_episode.mjs",
+    "verify:all": "node core/scripts/verify_episode.mjs --episode=examples/demo-minimal/episode.js && node core/scripts/verify_episode.mjs --episode=examples/artemis-ii/episode.js && node core/scripts/verify_episode.mjs --episode=examples/engineering-explainer/episode.js",
+    "preview": "npx serve -l 4173 .",
+    "render": "node core/scripts/render.mjs",
+    "render:demo": "node core/scripts/render.mjs --episode=examples/demo-minimal/episode.js",
+    "render:draft": "node core/scripts/render.mjs --draft",
+    "test": "node --test tests/*.spec.mjs"
+  },
+  "keywords": [
+    "claude-code",
+    "agent-skill",
+    "space-insight",
+    "documentary",
+    "motion-graphics",
+    "playwright",
+    "ffmpeg",
+    "vertical-video"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "playwright": "^1.49.0"
+  }
+}

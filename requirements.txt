@@ -1,0 +1,4 @@
+# Pinned runtime dependencies with upper bounds (V1.1)
+numpy>=1.24,<3
+Pillow>=10.0,<12
+opencv-python>=4.8,<5

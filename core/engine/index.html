@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Telemetry Split-Doc V1.1 · 1080x1920 Broadcast Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* Self-hosted SIL-OFL font parity (Act 3.1): prefers Inter/IBM Plex Mono if fetched, with bundled Noto fallback */
+  @font-face {
+    font-family: 'TelemetrySans';
+    src: url('../assets/fonts/Inter-Black.ttf') format('truetype'),
+         url('../assets/fonts/NotoSans-Black.ttf') format('truetype');
+    font-weight: 900;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'TelemetrySans';
+    src: url('../assets/fonts/Inter-Bold.ttf') format('truetype'),
+         url('../assets/fonts/NotoSans-Bold.ttf') format('truetype');
+    font-weight: 700 800;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'TelemetryMono';
+    src: url('../assets/fonts/IBMPlexMono-Bold.ttf') format('truetype'),
+         url('../assets/fonts/NotoSansMono-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'TelemetryMono';
+    src: url('../assets/fonts/IBMPlexMono-Medium.ttf') format('truetype'),
+         url('../assets/fonts/NotoSansMono-Medium.ttf') format('truetype');
+    font-weight: 500 600;
+    font-style: normal;
+  }
+  :root {
+    --bg: #080D15;
+    --card-bg: #0D1422;
+    --grid: #10171F;
+    --divider: #1E293B;
+    --orange: #FD591E;
+    --red: #EF4444;
+    --green: #22C55E;
+    --blue: #38BDF8;
+    --amber: #F59E0B;
+    --white: #FFFFFF;
+    --muted: #8B95A5;
+    --slate: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #030508;
+    color: var(--white);
+    font-family: 'TelemetrySans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  body.render-mode {
+    display: block;
+    width: 1080px;
+    height: 1920px;
+    background: var(--bg);
+  }
+  #stage-wrap { position: relative; transform-origin: center center; }
+  body.render-mode #stage-wrap { transform: none !important; }
+
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  /* ZONE 1: HEADER MASTHEAD (0 -> 359px) */
+  #z1 {
+    position: absolute;
+    left: 0; top: 0; width: 1080px; height: 359px;
+    background: var(--bg);
+    padding: 148px 48px 0 48px;
+    border-bottom: 1px solid var(--divider);
+    z-index: 10;
+  }
+  #eyebrow {
+    font-family: 'TelemetryMono', 'IBM Plex Mono', monospace;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  #eyebrow.part-active { color: var(--orange); }
+  #headline {
+    font-size: 66px;
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+    color: var(--white);
+  }
+  #headline.two-line { font-size: 54px; line-height: 1.08; }
+  #headline .accent { color: var(--orange); }
+
+  #progress-bar {
+    position: absolute;
+    left: 48px; right: 48px; bottom: 20px;
+    height: 9px;
+    display: grid;
+    gap: 12px;
+  }
+  #progress-bar.hidden { display: none; }
+  .seg {
+    background: #1B2433;
+    border: 1px solid #2A3548;
+    position: relative;
+    overflow: hidden;
+  }
+  .seg.done { background: var(--orange); border-color: var(--orange); }
+  .seg.active .seg-fill {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    background: var(--orange);
+  }
+
+  /* ZONE 2: PRIMARY MEDIA VIEWPORT (supports single or 50/50 z2_split) */
+  #z2 {
+    position: absolute;
+    left: 0; top: 368px; width: 1080px; height: 678px;
+    background: #04070C;
+    border-top: 1px solid var(--divider);
+    border-bottom: 1px solid var(--divider);
+    overflow: hidden;
+  }
+  #z2-single { position: absolute; inset: 0; }
+  #z2-split-wrap {
+    position: absolute;
+    inset: 0;
+    display: none;
+  }
+  #z2-split-wrap.active { display: flex; }
+  .z2-half {
+    position: relative;
+    width: 540px;
+    height: 100%;
+    overflow: hidden;
+  }
+  #z2-right-pane { border-left: 1px solid var(--divider); }
+
+  /* ZONE 3: PROCEDURAL TELEMETRY CANVAS (elastic height via splitY) */
+  #z3 {
+    position: absolute;
+    left: 0; top: 1055px; width: 1080px; height: 518px;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    border-top: 1px solid var(--divider);
+    border-bottom: 1px solid var(--divider);
+    overflow: hidden;
+  }
+  #z3.solid-orange {
+    background-color: var(--orange);
+    background-image: none;
+  }
+
+  #z2-deck {
+    position: absolute;
+    inset: 0;
+    display: none;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  #stage.layout-double_deck #z2-deck { display: block; }
+
+  /* ZONE 4: BOTTOM CONTEXT STRIP (1582 -> 1920px, H: 338px) */
+  #z4 {
+    position: absolute;
+    left: 0; top: 1582px; width: 1080px; height: 338px;
+    background: #04070C;
+    border-top: 1px solid var(--divider);
+    overflow: hidden;
+  }
+
+  .media-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+  }
+  .media-layer.visible { display: block; }
+  .wipe-container { position: absolute; inset: 0; overflow: hidden; }
+
+  /* Translucent Source Credit Pills */
+  .badge {
+    position: absolute;
+    left: 16px; top: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(8, 13, 21, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 7px 14px;
+    font-family: 'TelemetryMono', 'IBM Plex Mono', monospace;
+    font-size: 17px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    z-index: 5;
+    max-width: calc(100% - 32px);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .badge.hidden { display: none !important; }
+  .badge-sq { width: 10px; height: 10px; display: inline-block; flex-shrink: 0; }
+  .badge-sq.nasa, .badge-sq.film { background: var(--slate); }
+  .badge-sq.onboard { background: var(--blue); }
+  .badge-sq.archive, .badge-sq.hypothetical { background: var(--amber); }
+  .badge-sq.data, .badge-sq.poll { background: var(--orange); }
+  .badge-src  { color: var(--white); font-weight: 700; }
+  .badge-desc { color: var(--muted); font-weight: 500; }
+
+  .viz-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  #controls {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 999;
+    font-family: 'TelemetryMono', 'IBM Plex Mono', monospace;
+    font-size: 13px;
+  }
+  body.render-mode #controls { display: none; }
+  #controls button {
+    background: var(--orange);
+    color: #fff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  #controls button.secondary { background: #1E293B; }
+  #scrubber { width: 260px; accent-color: var(--orange); }
+  #time-readout { min-width: 145px; color: #E2E8F0; }
+  #scene-pill { color: var(--orange); font-weight: 700; min-width: 130px; }
+
+  /* Safe-area overlay for preview mode ([S] toggle — Act 5.3) */
+  #safe-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    display: none;
+  }
+  #safe-overlay.visible { display: block; }
+  body.render-mode #safe-overlay { display: none !important; }
+  .safe-top {
+    position: absolute; left: 0; right: 0; top: 0; height: 148px;
+    background: rgba(239, 68, 68, 0.14);
+    border-bottom: 2px dashed rgba(239, 68, 68, 0.85);
+  }
+  .safe-left {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 48px;
+    background: rgba(56, 189, 248, 0.10);
+    border-right: 1px dashed rgba(56, 189, 248, 0.75);
+  }
+  .safe-right {
+    position: absolute; right: 0; top: 0; bottom: 0; width: 48px;
+    background: rgba(56, 189, 248, 0.10);
+    border-left: 1px dashed rgba(56, 189, 248, 0.75);
+  }
+  #safe-splity {
+    position: absolute; left: 0; right: 0; top: 1055px; height: 2px;
+    border-top: 2px dashed #F59E0B;
+  }
+  #safe-splity-label {
+    position: absolute; right: 56px; top: -28px;
+    background: rgba(8, 13, 21, 0.92);
+    color: #F59E0B;
+    font-family: 'TelemetryMono', monospace;
+    font-size: 16px;
+    padding: 3px 8px;
+    border: 1px solid #F59E0B;
+  }
+</style>
+</head>
+<body>
+<div id="stage-wrap">
+  <div id="stage" class="layout-standard">
+    <header id="z1">
+      <div id="eyebrow">TELEMETRY SPLIT-DOC</div>
+      <div id="headline"></div>
+      <div id="progress-bar"></div>
+    </header>
+
+    <section id="z2">
+      <!-- Single Media Mode -->
+      <div id="z2-single">
+        <div class="wipe-container" id="z2-wipe">
+          <img id="z2-img" class="media-layer" alt="" />
+          <video id="z2-vid" class="media-layer" muted playsinline preload="auto"></video>
+        </div>
+        <div class="badge" id="z2-badge">
+          <span class="badge-sq nasa" id="z2-badge-sq"></span>
+          <span class="badge-src" id="z2-badge-src"></span>
+          <span class="badge-desc" id="z2-badge-desc"></span>
+        </div>
+      </div>
+
+      <!-- 50/50 Split Media Mode (z2_split) -->
+      <div id="z2-split-wrap">
+        <div class="z2-half" id="z2-left-pane">
+          <div class="wipe-container" id="z2L-wipe">
+            <img id="z2L-img" class="media-layer" alt="" />
+            <video id="z2L-vid" class="media-layer" muted playsinline preload="auto"></video>
+          </div>
+          <div class="badge" id="z2L-badge">
+            <span class="badge-sq nasa" id="z2L-badge-sq"></span>
+            <span class="badge-src" id="z2L-badge-src"></span>
+            <span class="badge-desc" id="z2L-badge-desc"></span>
+          </div>
+        </div>
+        <div class="z2-half" id="z2-right-pane">
+          <div class="wipe-container" id="z2R-wipe">
+            <img id="z2R-img" class="media-layer" alt="" />
+            <video id="z2R-vid" class="media-layer" muted playsinline preload="auto"></video>
+          </div>
+          <div class="badge" id="z2R-badge">
+            <span class="badge-sq nasa" id="z2R-badge-sq"></span>
+            <span class="badge-src" id="z2R-badge-src"></span>
+            <span class="badge-desc" id="z2R-badge-desc"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upper Telemetry Deck (double_deck mode) -->
+      <div id="z2-deck">
+        <div class="badge"><span class="badge-sq data" id="z2-deck-sq"></span><span class="badge-src" id="z2-deck-src">DATA</span><span class="badge-desc" id="z2-deck-cat"></span></div>
+        <svg id="z2-deck-svg" class="viz-svg" viewBox="0 0 1080 585"></svg>
+      </div>
+    </section>
+
+    <section id="z3">
+      <div class="badge" id="z3-badge"><span class="badge-sq data" id="z3-badge-sq"></span><span class="badge-src" id="z3-badge-src">DATA</span><span class="badge-desc" id="z3-cat"></span></div>
+      <svg id="z3-svg" class="viz-svg" viewBox="0 0 1080 518"></svg>
+    </section>
+
+    <section id="z4">
+      <div class="wipe-container" id="z4-wipe">
+        <img id="z4-img" class="media-layer" alt="" />
+        <video id="z4-vid" class="media-layer" muted playsinline preload="auto"></video>
+      </div>
+      <div class="badge" id="z4-badge">
+        <span class="badge-sq nasa" id="z4-badge-sq"></span>
+        <span class="badge-src" id="z4-badge-src"></span>
+        <span class="badge-desc" id="z4-badge-desc"></span>
+      </div>
+    </section>
+
+    <div id="safe-overlay">
+      <div class="safe-top"></div>
+      <div class="safe-left"></div>
+      <div class="safe-right"></div>
+      <div id="safe-splity"><span id="safe-splity-label">splitY: 1055</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="btn-play">PLAY</button>
+  <button id="btn-prev" class="secondary" title="Previous Scene [P]">PREV</button>
+  <button id="btn-next" class="secondary" title="Next Scene [N]">NEXT</button>
+  <input id="scrubber" type="range" min="0" max="100" step="0.033" value="0" />
+  <span id="time-readout">00:00.00 / 00:00.00</span>
+  <span id="scene-pill">-</span>
+  <button id="btn-tap" class="secondary" title="Record beat mark [T]">LOG [T]</button>
+  <button id="btn-export" class="secondary" title="Download beat_marks.json [E]">EXPORT [E]</button>
+  <button id="btn-safe" class="secondary" title="Toggle safe-area & splitY overlay [S]">SAFE [S]</button>
+</div>
+<audio id="vo-audio" preload="auto"></audio>
+
+<script type="module">
+const params = new URLSearchParams(location.search);
+const RENDER_MODE = params.get('render') === '1';
+const DRAFT_MODE = params.get('draft') === '1';
+if (RENDER_MODE) document.body.classList.add('render-mode');
+
+const epParam = params.get('episode') || '../../examples/artemis-ii/episode.js';
+const epUrl = new URL(epParam, location.href);
+const epBaseDir = new URL('./', epUrl);
+const { EPISODE } = await import(epUrl.href);
+
+// Hoisted once after import (Act 1.1): O(1) amortized boundary-safe scene lookup & precomputed part spans
+const SCENE_STARTS = EPISODE.scenes.map(s => s.start);
+const PART_SPANS = new Map();
+for (const s of EPISODE.scenes) {
+  if (s.part > 0) {
+    const cur = PART_SPANS.get(s.part);
+    if (!cur) PART_SPANS.set(s.part, { start: s.start, end: s.end });
+    else { cur.start = Math.min(cur.start, s.start); cur.end = Math.max(cur.end, s.end); }
+  }
+}
+
+const DEFAULT_THEME = {
+  bg: '#080D15', cardBg: '#0D1422', grid: '#10171F', divider: '#1E293B',
+  orange: '#FD591E', red: '#EF4444', green: '#22C55E', blue: '#38BDF8',
+  amber: '#F59E0B', white: '#FFFFFF', muted: '#8B95A5', slate: '#94A3B8'
+};
+const THEME = { ...DEFAULT_THEME, ...(EPISODE.theme || {}) };
+for (const [k, v] of Object.entries(THEME)) document.documentElement.style.setProperty(`--${k}`, v);
+
+function resolveAsset(relPath) {
+  if (!relPath) return '';
+  if (/^https?:\/\//.test(relPath) || relPath.startsWith('/')) return relPath;
+  return new URL(relPath, epBaseDir).href;
+}
+
+const stage = document.getElementById('stage');
+const stageWrap = document.getElementById('stage-wrap');
+const eyebrowEl = document.getElementById('eyebrow');
+const headlineEl = document.getElementById('headline');
+const progressBar = document.getElementById('progress-bar');
+
+const totalParts = EPISODE.totalParts || 6;
+progressBar.style.gridTemplateColumns = `repeat(${totalParts}, 1fr)`;
+progressBar.innerHTML = Array.from({ length: totalParts }, () => `<div class="seg"><div class="seg-fill"></div></div>`).join('');
+const segs = [...progressBar.querySelectorAll('.seg')];
+
+const z2El = document.getElementById('z2');
+const z3El = document.getElementById('z3');
+const z4El = document.getElementById('z4');
+const z2Single = document.getElementById('z2-single');
+const z2SplitWrap = document.getElementById('z2-split-wrap');
+const z2DeckSvg = document.getElementById('z2-deck-svg');
+const z2DeckSq = document.getElementById('z2-deck-sq');
+const z2DeckSrc = document.getElementById('z2-deck-src');
+const z2DeckCat = document.getElementById('z2-deck-cat');
+const z3Badge = document.getElementById('z3-badge');
+const z3BadgeSq = document.getElementById('z3-badge-sq');
+const z3BadgeSrc = document.getElementById('z3-badge-src');
+const z3Cat = document.getElementById('z3-cat');
+const z3Svg = document.getElementById('z3-svg');
+
+const slots = {
+  z2:  { img: document.getElementById('z2-img'),  vid: document.getElementById('z2-vid'),  wipe: document.getElementById('z2-wipe'),  sq: document.getElementById('z2-badge-sq'),  src: document.getElementById('z2-badge-src'),  desc: document.getElementById('z2-badge-desc') },
+  z2L: { img: document.getElementById('z2L-img'), vid: document.getElementById('z2L-vid'), wipe: document.getElementById('z2L-wipe'), sq: document.getElementById('z2L-badge-sq'), src: document.getElementById('z2L-badge-src'), desc: document.getElementById('z2L-badge-desc') },
+  z2R: { img: document.getElementById('z2R-img'), vid: document.getElementById('z2R-vid'), wipe: document.getElementById('z2R-wipe'), sq: document.getElementById('z2R-badge-sq'), src: document.getElementById('z2R-badge-src'), desc: document.getElementById('z2R-badge-desc') },
+  z4:  { img: document.getElementById('z4-img'),  vid: document.getElementById('z4-vid'),  wipe: document.getElementById('z4-wipe'),  sq: document.getElementById('z4-badge-sq'),  src: document.getElementById('z4-badge-src'),  desc: document.getElementById('z4-badge-desc') }
+};
+
+const voAudio = document.getElementById('vo-audio');
+if (EPISODE.audioFile) voAudio.src = resolveAsset(EPISODE.audioFile);
+
+function fitPreview() {
+  if (RENDER_MODE) return;
+  const scale = Math.min((window.innerWidth - 40) / 1080, (window.innerHeight - 110) / 1920);
+  stageWrap.style.transform = `scale(${scale})`;
+}
+window.addEventListener('resize', fitPreview);
+fitPreview();
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const easeOutExpo = t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(t));
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+const lerp = (a, b, t) => a + (b - a) * clamp(t);
+const fmtNum = (n, dec = 0) => dec > 0
+  ? Number(n).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec })
+  : Math.round(n).toLocaleString('en-US');
+const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+const mediaState = { z2: '', z2L: '', z2R: '', z4: '' };
+
+function waitSeek(videoEl, targetSec) {
+  return new Promise((resolve, reject) => {
+    const safeT = Math.max(0, Math.min(targetSec, (videoEl.duration || 999) - 0.05));
+    if (Math.abs(videoEl.currentTime - safeT) < 0.015 && videoEl.readyState >= 2) return resolve();
+    if (DRAFT_MODE) {
+      videoEl.currentTime = safeT;
+      return resolve();
+    }
+    let settled = false;
+    const done = (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      videoEl.removeEventListener('seeked', onSeeked);
+      if (err) reject(err); else resolve();
+    };
+    const onSeeked = () => done(null);
+    const timer = (RENDER_MODE && !DRAFT_MODE)
+      ? setTimeout(() => done(new Error(`seek timeout on ${videoEl.src} @ ${safeT.toFixed(3)}s`)), 2000)
+      : setTimeout(() => done(null), 250);
+    videoEl.addEventListener('seeked', onSeeked);
+    videoEl.currentTime = safeT;
+  });
+}
+
+async function setMedia(slotName, cfg, localT, sceneDur, wipeProg) {
+  const s = slots[slotName];
+  const wPct = (1 - easeOutExpo(wipeProg)) * 100;
+  s.wipe.style.clipPath = wPct > 0.2 ? `inset(0 ${wPct.toFixed(2)}% 0 0)` : 'none';
+
+  if (!cfg) {
+    s.img.classList.remove('visible');
+    s.vid.classList.remove('visible');
+    return;
+  }
+  s.sq.className = `badge-sq ${cfg.badgeType || 'nasa'}`;
+  s.src.textContent = cfg.badgeSource || '';
+  s.desc.textContent = cfg.badgeDesc || '';
+
+  const resolved = resolveAsset(cfg.src);
+  if (cfg.type === 'image') {
+    s.vid.classList.remove('visible');
+    if (mediaState[slotName] !== resolved) {
+      s.img.src = resolved;
+      mediaState[slotName] = resolved;
+      if (RENDER_MODE && !s.img.complete) await new Promise(r => { s.img.onload = r; s.img.onerror = r; });
+    }
+    s.img.style.objectPosition = cfg.pos || '50% 50%';
+    s.img.style.transform = cfg.kenBurns
+      ? `scale(${lerp(cfg.kenBurns[0], cfg.kenBurns[1], localT / sceneDur).toFixed(4)})`
+      : 'scale(1)';
+    s.img.classList.add('visible');
+  } else if (cfg.type === 'video') {
+    s.img.classList.remove('visible');
+    if (mediaState[slotName] !== resolved) {
+      s.vid.src = resolved;
+      mediaState[slotName] = resolved;
+      if (RENDER_MODE) await new Promise(r => { s.vid.onloadeddata = r; s.vid.onerror = r; setTimeout(r, 800); });
+    }
+    s.vid.classList.add('visible');
+    const targetClipT = (cfg.clipStart || 0) + localT;
+    if (RENDER_MODE) await waitSeek(s.vid, targetClipT);
+    else if (Math.abs(s.vid.currentTime - targetClipT) > 0.25) s.vid.currentTime = targetClipT;
+  }
+}
+
+// ==============================================================================
+// 28 PROCEDURAL TELEMETRY VISUALIZATION MODULES
+// ==============================================================================
+function renderViz(svgEl, cfg, p, localT, t, H) {
+  const T = THEME;
+  const cy = H / 2;
+  let html = '';
+
+  // ── GROUP A: NARRATIVE, EDITORIAL & POLLS ──
+  if (cfg.viz === 'crew_roster') {
+    const a0 = easeOutExpo(localT / 0.5);
+    html += `
+      <text x="48" y="106" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22" font-weight="600" letter-spacing="3" opacity="${a0}">${esc(cfg.dateLabel)}</text>
+      <text x="48" y="156" fill="${T.white}" font-size="44" font-weight="900" letter-spacing="-1" opacity="${a0}">${esc(cfg.vessel)}</text>`;
+    (cfg.crew || []).forEach((c, idx) => {
+      const col = idx % 2, row = Math.floor(idx / 2);
+      const x = 48 + col * 504, y = 196 + row * 124;
+      const rev = c.revealAt ?? (0.2 + idx * 0.14);
+      const active = p >= rev;
+      const cp = easeOutExpo((p - rev) / 0.12);
+      const slide = active ? (1 - cp) * 18 : 0;
+      html += `
+        <g transform="translate(${x}, ${y + slide})" opacity="${active ? cp : 0.2}">
+          <rect width="480" height="102" fill="${T.cardBg}" stroke="${active ? T.orange : T.divider}" stroke-width="${active ? 2 : 1}"/>
+          <rect width="8" height="102" fill="${active ? T.orange : '#1E293B'}"/>
+          <text x="28" y="48" fill="${T.white}" font-size="30" font-weight="800">${esc(c.name)}</text>
+          <text x="28" y="80" fill="${T.muted}" font-family="IBM Plex Mono" font-size="18" letter-spacing="2">${esc(c.role)}</text>
+        </g>`;
+    });
+    if (cfg.alertBanner && p >= (cfg.alertAt ?? 0.84)) {
+      const ap = easeOutExpo((p - (cfg.alertAt ?? 0.84)) / 0.08);
+      const pulse = 0.65 + 0.35 * Math.sin(t * 10);
+      html += `
+        <g opacity="${ap}">
+          <rect x="48" y="${Math.min(H - 58, 458)}" width="984" height="40" fill="#18100E" stroke="${T.orange}" stroke-width="1"/>
+          <circle cx="72" cy="${Math.min(H - 38, 478)}" r="6" fill="${T.orange}" opacity="${pulse}"/>
+          <text x="94" y="${Math.min(H - 31, 485)}" fill="${T.orange}" font-family="IBM Plex Mono" font-size="19" font-weight="700" letter-spacing="2">${esc(cfg.alertBanner)}</text>
+        </g>`;
+    }
+  }
+
+  else if (cfg.viz === 'quote_timeline') {
+    const qAt = cfg.quoteRevealAt ?? 0.0;
+    const tlAt = cfg.timelineRevealAt ?? 0.56;
+    const a0 = easeOutExpo(localT / 0.5);
+    if (p >= qAt) {
+      const qIn = easeOutExpo((p - qAt) / 0.12);
+      const ql = cfg.quoteLines || [cfg.quote || ''];
+      html += `<text x="48" y="130" fill="${T.orange}" font-size="64" font-weight="900" opacity="${qIn}">//</text>`;
+      ql.forEach((ln, i) => {
+        html += `<text x="48" y="${204 + i * 62}" fill="${T.white}" font-size="52" font-weight="900" letter-spacing="-1" opacity="${qIn}">${esc(ln)}</text>`;
+      });
+      html += `<text x="48" y="${214 + ql.length * 62}" fill="${T.muted}" font-family="IBM Plex Mono" font-size="20" letter-spacing="2" opacity="${qIn}">${esc(cfg.attrib)}</text>`;
+    } else {
+      html += `
+        <text x="48" y="196" fill="${T.white}" font-size="72" font-weight="900" opacity="${a0}">${esc(cfg.preTitle || '')}</text>
+        <text x="48" y="252" fill="${T.orange}" font-family="IBM Plex Mono" font-size="26" font-weight="700" letter-spacing="3" opacity="${a0}">${esc(cfg.preSub || '')}</text>`;
+    }
+    if (p >= tlAt) {
+      const tlP = easeOutExpo((p - tlAt) / 0.22);
+      const barW = 984 * tlP;
+      const ty = Math.max(390, H - 110);
+      html += `
+        <g transform="translate(48, ${ty})" opacity="${tlP}">
+          <line x1="0" y1="38" x2="984" y2="38" stroke="#1E293B" stroke-width="6"/>
+          <line x1="0" y1="38" x2="${barW}" y2="38" stroke="${T.orange}" stroke-width="6"/>
+          <circle cx="0" cy="38" r="10" fill="${T.orange}"/>
+          <circle cx="${barW}" cy="38" r="10" fill="${T.orange}"/>
+          <text x="0" y="16" fill="${T.white}" font-family="IBM Plex Mono" font-size="22" font-weight="700">${esc(cfg.startYear)}</text>
+          <text x="492" y="16" text-anchor="middle" fill="${T.orange}" font-family="IBM Plex Mono" font-size="23" font-weight="700" letter-spacing="3">${esc(cfg.spanLabel)}</text>
+          <text x="984" y="16" text-anchor="end" fill="${T.white}" font-family="IBM Plex Mono" font-size="22" font-weight="700">${esc(cfg.endYear)}</text>
+        </g>`;
+    }
+  }
+
+  else if (cfg.viz === 'quote_card') {
+    const qIn = easeOutExpo(localT / 0.55);
+    const l2In = p >= (cfg.accentRevealAt ?? 0.35) ? easeOutExpo((p - (cfg.accentRevealAt ?? 0.35)) / 0.16) : 0.45 * qIn;
+    html += `
+      <text x="48" y="138" fill="${T.orange}" font-size="72" font-weight="900" opacity="${qIn}">//</text>
+      <text x="48" y="228" fill="${T.white}" font-size="54" font-weight="900" letter-spacing="-1" opacity="${qIn}">${esc(cfg.line1 || cfg.quote)}</text>
+      ${cfg.line2 ? `<text x="48" y="298" fill="${T.orange}" font-size="54" font-weight="900" letter-spacing="-1" opacity="${l2In}">${esc(cfg.line2)}</text>` : ''}
+      <text x="48" y="382" fill="${T.muted}" font-family="IBM Plex Mono" font-size="20" letter-spacing="2" opacity="${qIn}">${esc(cfg.attrib)}</text>`;
+  }
+
+  else if (cfg.viz === 'viewfinder_tribute') {
+    const bIn = easeOutExpo(localT / 0.75);
+    const hAt = cfg.heroRevealAt ?? 0.35;
+    const s2At = cfg.sub2RevealAt ?? 0.68;
+    const hIn = p >= hAt ? easeOutExpo((p - hAt) / 0.12) : 0;
+    const s2 = p >= s2At ? easeOutExpo((p - s2At) / 0.14) : 0;
+    const bx0 = lerp(360, 210, bIn), bx1 = lerp(720, 870, bIn);
+    html += `
+      <text x="540" y="118" text-anchor="middle" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22" letter-spacing="4" opacity="${bIn}">${esc(cfg.labelTop)}</text>
+      <g stroke="${T.orange}" stroke-width="5" fill="none" opacity="${bIn}">
+        <path d="M ${bx0} 198 L ${bx0} 154 L ${bx0 + 44} 154"/>
+        <path d="M ${bx1} 198 L ${bx1} 154 L ${bx1 - 44} 154"/>
+        <path d="M ${bx0} 298 L ${bx0} 342 L ${bx0 + 44} 342"/>
+        <path d="M ${bx1} 298 L ${bx1} 342 L ${bx1 - 44} 342"/>
+      </g>
+      ${p >= hAt
+        ? `<text x="540" y="286" text-anchor="middle" fill="${T.white}" font-size="112" font-weight="900" letter-spacing="10" opacity="${hIn}">${esc(cfg.heroText)}</text>
+           <text x="540" y="400" text-anchor="middle" fill="${T.orange}" font-family="IBM Plex Mono" font-size="23" font-weight="700" letter-spacing="2" opacity="${hIn}">${esc(cfg.sub1)}</text>`
+        : `<text x="540" y="264" text-anchor="middle" fill="${T.slate}" font-family="IBM Plex Mono" font-size="30" font-weight="700" letter-spacing="3" opacity="${bIn}">${esc(cfg.preLabel || '')}</text>`}
+      <text x="540" y="452" text-anchor="middle" fill="${T.muted}" font-size="26" font-weight="600" opacity="${s2}">${esc(cfg.sub2)}</text>`;
+  }
+
+  else if (cfg.viz === 'orange_banner') {
+    const a0 = easeOutExpo(localT / 0.40);
+    const lines = cfg.lines || [cfg.headline || 'MILESTONE ACHIEVED'];
+    const fsz = H < 290 ? 48 : 64;
+    const step = fsz * 1.15;
+    const blockH = lines.length * step + (cfg.eyebrow ? 42 : 0) + (cfg.sub ? 42 : 0);
+    let y = (H - blockH) / 2 + 26;
+    html += `<rect x="0" y="0" width="1080" height="${H}" fill="${T.orange}"/>`;
+    if (cfg.eyebrow) {
+      html += `<text x="540" y="${y}" text-anchor="middle" fill="${T.bg}" font-family="IBM Plex Mono" font-size="22" font-weight="700" letter-spacing="4" opacity="${a0}">${esc(cfg.eyebrow)}</text>`;
+      y += 52;
+    }
+    lines.forEach(ln => {
+      html += `<text x="540" y="${y}" text-anchor="middle" fill="${T.bg}" font-size="${fsz}" font-weight="900" letter-spacing="-1" opacity="${a0}">${esc(ln)}</text>`;
+      y += step;
+    });
+    if (cfg.sub) {
+      html += `<text x="540" y="${y + 8}" text-anchor="middle" fill="${T.bg}" font-family="IBM Plex Mono" font-size="22" font-weight="700" letter-spacing="2" opacity="${a0 * 0.85}">${esc(cfg.sub)}</text>`;
+    }
+  }
+
+  else if (cfg.viz === 'strikethrough_reframe') {
+    const a0 = easeOutExpo(localT / 0.45);
+    const sAt = cfg.strikeAt ?? 0.25;
+    const sp = p >= sAt ? easeOutExpo((p - sAt) / 0.16) : 0;
+    const rIn = p >= (sAt + 0.12) ? easeOutExpo((p - sAt - 0.12) / 0.18) : 0;
+    const struck = cfg.struckText || 'RANDOM?';
+    const rLines = cfg.reframeLines || ['A DECISION', 'MADE BY THE SYSTEM ITSELF'];
+    const baseY = H > 560 ? 185 : 158;
+    html += `
+      <text x="540" y="${baseY}" text-anchor="middle" fill="${sp > 0.2 ? T.muted : T.white}" font-size="82" font-weight="900" letter-spacing="-1" opacity="${a0}">${esc(struck)}</text>
+      ${sp > 0 ? `<line x1="220" y1="${baseY - 28}" x2="${lerp(220, 860, sp)}" y2="${baseY - 28}" stroke="${T.red}" stroke-width="10"/>` : ''}
+      ${rLines.map((ln, i) => `<text x="540" y="${baseY + 108 + i * 64}" text-anchor="middle" fill="${i === 0 ? T.orange : T.white}" font-size="52" font-weight="900" letter-spacing="-1" opacity="${rIn}">${esc(ln)}</text>`).join('')}
+      ${cfg.footerArrow ? `<text x="540" y="${H - 54}" text-anchor="middle" fill="${T.orange}" font-family="IBM Plex Mono" font-size="24" font-weight="700" letter-spacing="3" opacity="${rIn}">-> ${esc(cfg.footerArrow)}</text>` : ''}`;
+  }
+
+  else if (cfg.viz === 'binary_verdict') {
+    const flipAt = cfg.flipAt ?? 0.56;
+    const rightActive = p >= flipAt;
+    const leftActive = !rightActive;
+    const lFill = leftActive ? T.orange : T.cardBg, rFill = rightActive ? T.orange : T.cardBg;
+    const lInk = leftActive ? T.bg : T.white, rInk = rightActive ? T.bg : T.white;
+    const lSub = leftActive ? T.bg : T.muted, rSub = rightActive ? T.bg : T.muted;
+    const lLines = cfg.leftLines || [cfg.leftBody || ''];
+    const rLines = cfg.rightLines || [cfg.rightBody || ''];
+    html += `
+      <rect x="0" y="72" width="539" height="${H - 72}" fill="${lFill}"/>
+      <text x="46" y="156" fill="${lSub}" font-family="IBM Plex Mono" font-size="22" font-weight="700" letter-spacing="2">${esc(cfg.leftYear)}</text>
+      <text x="46" y="226" fill="${lInk}" font-size="54" font-weight="900">${esc(cfg.leftTitle)}</text>
+      ${lLines.map((ln, i) => `<text x="46" y="${308 + i * 44}" fill="${lInk}" font-size="30" font-weight="800">${esc(ln)}</text>`).join('')}
+      <line x1="540" y1="72" x2="540" y2="${H}" stroke="${T.divider}" stroke-width="2"/>
+      <rect x="541" y="72" width="539" height="${H - 72}" fill="${rFill}"/>
+      <text x="586" y="156" fill="${rSub}" font-family="IBM Plex Mono" font-size="22" font-weight="700" letter-spacing="2">${esc(cfg.rightYear)}</text>
+      <text x="586" y="226" fill="${rInk}" font-size="54" font-weight="900">${esc(cfg.rightTitle)}</text>
+      ${rLines.map((ln, i) => `<text x="586" y="${308 + i * 44}" fill="${rInk}" font-size="30" font-weight="800">${esc(ln)}</text>`).join('')}`;
+  }
+
+  else if (cfg.viz === 'triple_poll') {
+    const cols = cfg.columns || [
+      { num: '01', title: 'THE HEAT', sub: '1,400 C PLASMA' },
+      { num: '02', title: 'THE FLIP', sub: '90 DEG IN SECONDS' },
+      { num: '03', title: 'THE AIM',  sub: 'ORBIT TO TOWER' }
+    ];
+    const acts = cfg.activateAt || [0.12, 0.44, 0.72];
+    let activeIdx = -1;
+    acts.forEach((th, i) => { if (p >= th) activeIdx = i; });
+    const cw = 360;
+    cols.slice(0, 3).forEach((c, i) => {
+      const x = i * cw;
+      const isAct = i === activeIdx;
+      const bg = isAct ? T.orange : T.cardBg;
+      const ink = isAct ? T.bg : T.white;
+      const sub = isAct ? T.bg : T.muted;
+      html += `
+        <rect x="${x}" y="72" width="${cw - 1}" height="${H - 72}" fill="${bg}"/>
+        ${i > 0 ? `<line x1="${x}" y1="72" x2="${x}" y2="${H}" stroke="${T.divider}" stroke-width="2"/>` : ''}
+        <text x="${x + 32}" y="156" fill="${sub}" font-family="IBM Plex Mono" font-size="24" font-weight="700" letter-spacing="2">${esc(c.num || `0${i + 1}`)}</text>
+        <text x="${x + 32}" y="${cy + 14}" fill="${ink}" font-size="44" font-weight="900" letter-spacing="-1">${esc(c.title)}</text>
+        <text x="${x + 32}" y="${cy + 62}" fill="${sub}" font-family="IBM Plex Mono" font-size="20" font-weight="600">${esc(c.sub || '')}</text>`;
+    });
+  }
+
+  // ── GROUP B: CRISIS, FAILURE & DIAGNOSTICS ──
+  else if (cfg.viz === 'crossed_failure') {
+    const inP = easeOutExpo(localT / 0.45);
+    const sAt = cfg.strikeAt ?? 0.55;
+    const xP = p >= sAt ? easeOutExpo((p - sAt) / 0.14) : 0;
+    let iconSvg = '';
+    if (cfg.icon === 'nozzle') {
+      iconSvg = `<polygon points="95,20 145,20 155,70 190,175 50,175 85,70" fill="#475569" stroke="#94A3B8" stroke-width="3"/>`;
+    } else if (cfg.icon === 'button') {
+      iconSvg = `<circle cx="120" cy="100" r="82" fill="#1E293B" stroke="#94A3B8" stroke-width="4"/><circle cx="120" cy="100" r="56" fill="#7F1D1D" stroke="${T.red}" stroke-width="4"/>`;
+    } else {
+      iconSvg = `<polygon points="90,10 150,10 175,65 160,115 80,115 65,65" fill="#475569" stroke="#94A3B8" stroke-width="3"/>
+         <line x1="80" y1="115" x2="35" y2="185" stroke="#94A3B8" stroke-width="6"/>
+         <line x1="160" y1="115" x2="205" y2="185" stroke="#94A3B8" stroke-width="6"/>
+         <line x1="18" y1="185" x2="54" y2="185" stroke="#94A3B8" stroke-width="6"/>
+         <line x1="186" y1="185" x2="222" y2="185" stroke="#94A3B8" stroke-width="6"/>`;
+    }
+    const hl = cfg.headlineLines || [cfg.headline || 'SYSTEM FAILURE'];
+    html += `
+      <text x="48" y="110" fill="${T.red}" font-family="IBM Plex Mono" font-size="23" font-weight="700" letter-spacing="3" opacity="${inP}">${esc(cfg.eyebrowRed)}</text>
+      <g transform="translate(76, 165)" opacity="${inP}">
+        ${iconSvg}
+        ${xP > 0 ? `<line x1="12" y1="5" x2="${lerp(12, 228, xP)}" y2="${lerp(5, 195, xP)}" stroke="${T.red}" stroke-width="14"/>
+                    <line x1="228" y1="5" x2="${lerp(228, 12, xP)}" y2="${lerp(5, 195, xP)}" stroke="${T.red}" stroke-width="14"/>` : ''}
+      </g>
+      ${hl.map((ln, i) => `<text x="360" y="${216 + i * 58}" fill="${i === hl.length - 1 && hl.length > 1 ? T.red : T.white}" font-size="46" font-weight="900" opacity="${inP}">${esc(ln)}</text>`).join('')}
+      <text x="360" y="${224 + hl.length * 58}" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22" letter-spacing="2" opacity="${inP}">${esc(cfg.sub)}</text>
+      ${cfg.stamp ? `
+      <g transform="translate(360, 354) rotate(-2)" opacity="${xP}">
+        <rect width="320" height="62" fill="rgba(239,68,68,0.14)" stroke="${T.red}" stroke-width="4"/>
+        <rect x="6" y="6" width="308" height="50" fill="none" stroke="${T.red}" stroke-width="1" opacity="0.5"/>
+        <text x="160" y="42" text-anchor="middle" fill="${T.red}" font-size="32" font-weight="900" letter-spacing="4">${esc(cfg.stamp)}</text>
+      </g>` : ''}`;
+  }
+
+  else if (cfg.viz === 'survival_gauges') {
+    (cfg.gauges || []).forEach((g, i) => {
+      const y = 115 + i * 148;
+      const sAt = g.startAt ?? (i * 0.12);
+      const dp = easeOutCubic(clamp((p - sAt) / 0.45));
+      const val = lerp(g.startVal, g.endVal, dp);
+      const frac = clamp(val / (g.maxVal || 100));
+      html += `
+        <g transform="translate(48, ${y})">
+          <text x="0" y="0" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22" font-weight="600" letter-spacing="2">${esc(g.label)}</text>
+          <text x="984" y="0" text-anchor="end" fill="${g.color}" font-family="IBM Plex Mono" font-size="38" font-weight="700" style="font-variant-numeric:tabular-nums">${Math.round(val)}${esc(g.unit)}</text>
+          <rect x="0" y="24" width="984" height="40" fill="#0F172A" stroke="#1E293B" stroke-width="2"/>
+          <rect x="0" y="24" width="${Math.max(12, 984 * frac)}" height="40" fill="${g.color}"/>
+        </g>`;
+    });
+  }
+
+  else if (cfg.viz === 'signal_loss') {
+    const flatAt = cfg.flatAt ?? 0.20;
+    const recAt = cfg.reconnectAt ?? 0.80;
+    const isBack = recAt < 1 && p >= recAt;
+    const amp = isBack ? 28 * easeOutExpo((p - recAt) / 0.10) : (p < flatAt ? 46 * (1 - p / flatAt) : 0);
+    const wcol = isBack ? T.green : (amp > 5 ? T.blue : T.red);
+    let pts = [];
+    for (let x = 0; x <= 984; x += 10) {
+      const y = 248 + Math.sin(x * 0.075 + t * 18) * amp * Math.sin((x / 984) * Math.PI);
+      pts.push(`${48 + x},${y.toFixed(1)}`);
+    }
+    const mins = Math.min(cfg.minutes || 40, Math.round((cfg.minutes || 40) * easeOutExpo(localT / 2.2)));
+    html += `
+      <text x="48" y="146" fill="${isBack ? T.green : T.red}" font-size="94" font-weight="900" style="font-variant-numeric:tabular-nums">${mins} ${esc(cfg.unit || 'MINUTES')}</text>
+      <polyline points="${pts.join(' ')}" fill="none" stroke="${wcol}" stroke-width="4"/>
+      <text x="48" y="346" fill="${isBack ? T.green : T.white}" font-family="IBM Plex Mono" font-size="26" font-weight="700" letter-spacing="3">${esc(isBack ? (cfg.statusGain || 'SIGNAL ACQUIRED') : (cfg.statusLoss || cfg.statusText))}</text>
+      <text x="48" y="398" fill="${T.muted}" font-size="32" font-weight="700">${esc(isBack ? (cfg.subGain || '') : (cfg.subLoss || cfg.subText))}</text>`;
+  }
+
+  else if (cfg.viz === 'free_return_arc') {
+    const ap = easeOutCubic(clamp((p - (cfg.startAt ?? 0.25)) / 0.65));
+    const pathD = "M 200 330 C 420 155, 740 175, 885 275 C 950 322, 950 362, 885 412 C 740 505, 420 505, 200 350";
+    const dashTotal = 1960;
+    html += `
+      <text x="48" y="114" fill="${T.white}" font-size="40" font-weight="900">${esc(cfg.labelTop)}</text>
+      <text x="48" y="152" fill="${T.orange}" font-family="IBM Plex Mono" font-size="20" letter-spacing="2">${esc(cfg.labelBottom)}</text>
+      <circle cx="170" cy="340" r="68" fill="#0C2A4A" stroke="${T.blue}" stroke-width="4"/>
+      <text x="170" y="446" text-anchor="middle" fill="${T.blue}" font-family="IBM Plex Mono" font-size="20" font-weight="700">${esc(cfg.earthLabel || 'EARTH')}</text>
+      <circle cx="845" cy="340" r="36" fill="#334155" stroke="#94A3B8" stroke-width="3"/>
+      <text x="845" y="414" text-anchor="middle" fill="${T.muted}" font-family="IBM Plex Mono" font-size="20" font-weight="700">${esc(cfg.moonLabel || 'MOON')}</text>
+      <text x="952" y="346" fill="${T.orange}" font-family="IBM Plex Mono" font-size="18" font-weight="700">${esc(cfg.farSideLabel || 'FAR SIDE')}</text>
+      <path d="${pathD}" fill="none" stroke="#1E293B" stroke-width="4" stroke-dasharray="10 10"/>
+      <path d="${pathD}" fill="none" stroke="${T.orange}" stroke-width="6" stroke-dasharray="${dashTotal}" stroke-dashoffset="${dashTotal * (1 - ap)}"/>`;
+  }
+
+  else if (cfg.viz === 'checklist_stamp') {
+    const items = cfg.items || [
+      { label: 'BOOSTER 22', status: 'DESTROYED', ok: false, revealAt: 0.15 },
+      { label: 'SHIP 42',    status: 'CAUGHT',    ok: true,  revealAt: 0.42 }
+    ];
+    items.forEach((it, i) => {
+      const y = 112 + i * 116;
+      const rev = it.revealAt ?? (0.15 + i * 0.25);
+      const ip = p >= rev ? easeOutExpo((p - rev) / 0.14) : 0;
+      const col = it.ok ? T.orange : T.red;
+      html += `
+        <g transform="translate(48, ${y})">
+          <rect width="984" height="92" fill="${T.cardBg}" stroke="${ip > 0 ? col : T.divider}" stroke-width="2"/>
+          <rect x="24" y="22" width="48" height="48" fill="none" stroke="${ip > 0 ? col : T.muted}" stroke-width="3"/>
+          ${ip > 0 ? (it.ok
+            ? `<polyline points="34,46 46,58 64,34" fill="none" stroke="${col}" stroke-width="6" opacity="${ip}"/>`
+            : `<line x1="34" y1="32" x2="62" y2="60" stroke="${col}" stroke-width="6" opacity="${ip}"/><line x1="62" y1="32" x2="34" y2="60" stroke="${col}" stroke-width="6" opacity="${ip}"/>`) : ''}
+          <text x="96" y="58" fill="${T.white}" font-size="38" font-weight="900">${esc(it.label)}</text>
+          <text x="954" y="56" text-anchor="end" fill="${col}" font-family="IBM Plex Mono" font-size="28" font-weight="700" letter-spacing="3" opacity="${ip}">${esc(it.status)}</text>
+        </g>`;
+    });
+    const bAt = cfg.boxRevealAt ?? 0.65;
+    if (cfg.boxText && p >= bAt) {
+      const bp = easeOutExpo((p - bAt) / 0.14);
+      const by = Math.min(H - 110, 126 + items.length * 116);
+      html += `
+        <g transform="translate(180, ${by}) rotate(-2)" opacity="${bp}">
+          <rect width="720" height="74" fill="${T.bg}" stroke="${T.white}" stroke-width="4"/>
+          <text x="360" y="49" text-anchor="middle" fill="${T.white}" font-size="34" font-weight="900" letter-spacing="3">${esc(cfg.boxText)}</text>
+        </g>`;
+    }
+  }
+
+  else if (cfg.viz === 'proximity_fuel') {
+    const fuel = lerp(cfg.fuelStart ?? 45, cfg.fuelEnd ?? 4, easeOutCubic(p));
+    html += `
+      <rect x="96" y="156" width="120" height="72" fill="#0F172A" stroke="${T.blue}" stroke-width="3"/>
+      <text x="156" y="199" text-anchor="middle" fill="${T.white}" font-family="IBM Plex Mono" font-size="18" font-weight="700">${esc(cfg.leftCraft || 'CRAFT A')}</text>
+      <rect x="864" y="156" width="120" height="72" fill="#0F172A" stroke="${T.orange}" stroke-width="3"/>
+      <text x="924" y="199" text-anchor="middle" fill="${T.white}" font-family="IBM Plex Mono" font-size="18" font-weight="700">${esc(cfg.rightCraft || 'CRAFT B')}</text>
+      <line x1="226" y1="192" x2="854" y2="192" stroke="${T.muted}" stroke-width="3" stroke-dasharray="10 10"/>
+      <text x="540" y="172" text-anchor="middle" fill="${T.orange}" font-size="40" font-weight="900">${esc(cfg.distanceLabel || '~15 KM')}</text>
+      <text x="48" y="340" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22">PROPELLANT REMAINING</text>
+      <text x="1032" y="340" text-anchor="end" fill="${T.red}" font-family="IBM Plex Mono" font-size="30" font-weight="700">${Math.round(fuel)}%</text>
+      <rect x="48" y="362" width="984" height="38" fill="#0F172A" stroke="${T.divider}" stroke-width="2"/>
+      <rect x="48" y="362" width="${Math.max(10, 984 * fuel / 100)}" height="38" fill="${T.red}"/>
+      <text x="48" y="454" fill="${T.white}" font-family="IBM Plex Mono" font-size="22">${esc(cfg.statusLabel || '')}</text>`;
+  }
+
+  // ── GROUP C: QUANTITATIVE, RECORDS & COMPARISONS ──
+  else if (cfg.viz === 'odometer_stamp') {
+    const rollP = easeOutExpo(clamp(p / (cfg.lockAt ?? 0.55)));
+    const num = Math.round((cfg.targetNumber || 0) * rollP);
+    const stP = p >= (cfg.stampRevealAt ?? 0.72) ? easeOutExpo((p - (cfg.stampRevealAt ?? 0.72)) / 0.12) : 0;
+    html += `
+      <text x="48" y="116" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22" letter-spacing="3">${esc(cfg.sub)}</text>
+      <text x="48" y="252" fill="${T.orange}" font-size="122" font-weight="900" letter-spacing="-3" style="font-variant-numeric:tabular-nums">${esc(cfg.prefix || '')}${fmtNum(num)}${esc(cfg.suffix || '')}</text>
+      <text x="48" y="308" fill="${T.white}" font-family="IBM Plex Mono" font-size="28" font-weight="700" letter-spacing="4">${esc(cfg.unit)}</text>
+      ${cfg.stampText ? `
+      <g transform="translate(48, 366) rotate(-2)" opacity="${stP}">
+        <rect width="580" height="72" fill="rgba(239,68,68,0.14)" stroke="${cfg.stampColor || T.red}" stroke-width="4"/>
+        <rect x="6" y="6" width="568" height="60" fill="none" stroke="${cfg.stampColor || T.red}" stroke-width="1" opacity="0.5"/>
+        <text x="290" y="48" text-anchor="middle" fill="${cfg.stampColor || T.red}" font-size="34" font-weight="900" letter-spacing="4">${esc(cfg.stampText)}</text>
+      </g>` : ''}`;
+  }
+
+  else if (cfg.viz === 'gap_bar') {
+    const bp = easeOutExpo(clamp(localT / 1.8));
+    const yr = Math.round((cfg.years || 0) * bp);
+    html += `
+      <text x="48" y="172" fill="${T.white}" font-size="98" font-weight="900" style="font-variant-numeric:tabular-nums">${yr} ${esc(cfg.unit || 'YEARS')}</text>
+      <text x="48" y="226" fill="${T.orange}" font-family="IBM Plex Mono" font-size="26" font-weight="700" letter-spacing="2">${esc(cfg.caption)}</text>
+      <g transform="translate(48, 294)">
+        <rect width="984" height="46" fill="#0F172A" stroke="#1E293B" stroke-width="2"/>
+        <rect width="${Math.max(8, 984 * bp)}" height="46" fill="${T.orange}"/>
+        <text x="0" y="88" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22" font-weight="600">${esc(cfg.leftLabel)}</text>
+        <text x="984" y="88" text-anchor="end" fill="${T.white}" font-family="IBM Plex Mono" font-size="22" font-weight="700">${esc(cfg.rightLabel)}</text>
+      </g>`;
+  }
+
+  else if (cfg.viz === 'record_surpass') {
+    const oldW = 780;
+    const bp = easeOutCubic(clamp(p / 0.52));
+    const cur = lerp(cfg.oldVal, cfg.newVal, easeOutExpo(clamp((p - 0.30) / 0.28)));
+    const showD = p >= (cfg.deltaAt ?? 0.56) ? easeOutExpo((p - (cfg.deltaAt ?? 0.56)) / 0.12) : 0;
+    const showA = p >= (cfg.secondaryAt ?? 0.72) ? easeOutExpo((p - (cfg.secondaryAt ?? 0.72)) / 0.12) : 0;
+    html += `
+      <text x="48" y="108" fill="${T.muted}" font-family="IBM Plex Mono" font-size="20" letter-spacing="2">${esc(cfg.oldLabel || `PREVIOUS RECORD - ${fmtNum(cfg.oldVal)} ${cfg.unit || 'MI'}`)}</text>
+      <rect x="48" y="124" width="${oldW}" height="32" fill="#334155"/>
+      <text x="48" y="204" fill="${T.orange}" font-family="IBM Plex Mono" font-size="22" font-weight="700" letter-spacing="2">${esc(cfg.newLabel || 'NEW RECORD')}</text>
+      <rect x="48" y="220" width="${Math.max(8, 960 * bp)}" height="44" fill="${T.orange}"/>
+      <line x1="${48 + oldW}" y1="114" x2="${48 + oldW}" y2="278" stroke="${T.white}" stroke-width="2" stroke-dasharray="6 6"/>
+      <text x="48" y="372" fill="${T.white}" font-size="96" font-weight="900" letter-spacing="-2" style="font-variant-numeric:tabular-nums">${fmtNum(cur)} <tspan font-size="36" fill="${T.muted}">${esc(cfg.unit || 'MI')}</tspan></text>
+      <text x="48" y="424" fill="${T.green}" font-family="IBM Plex Mono" font-size="26" font-weight="700" letter-spacing="2" opacity="${showD}">${esc(cfg.deltaLabel)}</text>
+      <text x="48" y="468" fill="${T.blue}" font-family="IBM Plex Mono" font-size="22" font-weight="600" letter-spacing="2" opacity="${showA}">▲ ${esc(cfg.secondaryLabel || cfg.lunarAlt || '')}</text>`;
+  }
+
+  else if (cfg.viz === 'lifespan_bar') {
+    const bp = easeOutExpo(clamp(localT / 1.8));
+    const ratio = clamp((cfg.designVal || 2) / Math.max(1, cfg.actualVal || 22));
+    html += `
+      <text x="48" y="148" fill="${T.white}" font-size="88" font-weight="900" style="font-variant-numeric:tabular-nums">${Math.round((cfg.actualVal || 22) * bp)} ${esc(cfg.unit || 'YRS')}</text>
+      <text x="48" y="200" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22" letter-spacing="2">${esc(cfg.caption)}</text>
+      <g transform="translate(48, 268)">
+        <rect width="984" height="54" fill="#0F172A" stroke="#1E293B" stroke-width="2"/>
+        <rect width="${984 * bp}" height="54" fill="${T.orange}"/>
+        <rect width="${984 * ratio}" height="54" fill="${T.blue}"/>
+        <line x1="${984 * ratio}" y1="-12" x2="${984 * ratio}" y2="72" stroke="${T.white}" stroke-width="2"/>
+        <text x="0" y="98" fill="${T.blue}" font-family="IBM Plex Mono" font-size="20" font-weight="700">${esc(cfg.designLabel || 'DESIGN LIFE')}</text>
+        <text x="984" y="98" text-anchor="end" fill="${T.orange}" font-family="IBM Plex Mono" font-size="20" font-weight="700">${esc(cfg.actualLabel || 'ACTUAL SERVICE')}</text>
+      </g>`;
+  }
+
+  else if (cfg.viz === 'stat_triplet') {
+    const stats = cfg.stats || [
+      { value: 22.5, decimals: 1, label: 'HOURS', sub: 'IN ORBIT', color: T.orange },
+      { value: 14,   decimals: 0, label: 'ORBITS', sub: 'AROUND EARTH', color: T.white },
+      { value: 26,   decimals: 0, label: 'STARLINK V3', sub: 'DEPLOYED', color: T.blue }
+    ];
+    const rollP = easeOutExpo(clamp(p / (cfg.lockAt ?? 0.55)));
+    const cw = 328;
+    stats.slice(0, 3).forEach((st, i) => {
+      const x = 48 + i * cw;
+      const cur = st.value * rollP;
+      const col = st.color || (i === 0 ? T.orange : T.white);
+      html += `
+        ${i > 0 ? `<line x1="${x - 16}" y1="112" x2="${x - 16}" y2="${H - 64}" stroke="${T.divider}" stroke-width="2"/>` : ''}
+        <text x="${x}" y="${cy + 14}" fill="${col}" font-size="92" font-weight="900" letter-spacing="-2" style="font-variant-numeric:tabular-nums">${esc(st.prefix || '')}${fmtNum(cur, st.decimals || 0)}${esc(st.suffix || '')}</text>
+        <text x="${x}" y="${cy + 66}" fill="${T.white}" font-family="IBM Plex Mono" font-size="24" font-weight="700" letter-spacing="2">${esc(st.label)}</text>
+        <text x="${x}" y="${cy + 102}" fill="${T.muted}" font-family="IBM Plex Mono" font-size="19" letter-spacing="1">${esc(st.sub || '')}</text>`;
+    });
+  }
+
+  else if (cfg.viz === 'multiplier_compare') {
+    const a0 = easeOutExpo(localT / 0.50);
+    const topY = H < 380 ? 96 : 124;
+    const midY = H < 380 ? 228 : cy + 36;
+    html += `
+      <text x="48" y="${topY}" fill="${T.muted}" font-family="IBM Plex Mono" font-size="20" font-weight="700">${esc(cfg.leftTitle || 'BOOSTER')}</text>
+      <text x="48" y="${topY + 28}" fill="${T.white}" font-family="IBM Plex Mono" font-size="18">${esc(cfg.leftSub || '')}</text>
+      <text x="1032" y="${topY}" text-anchor="end" fill="${T.orange}" font-family="IBM Plex Mono" font-size="20" font-weight="700">${esc(cfg.rightTitle || 'SHIP')}</text>
+      <text x="1032" y="${topY + 28}" text-anchor="end" fill="${T.white}" font-family="IBM Plex Mono" font-size="18">${esc(cfg.rightSub || '')}</text>
+      <text x="540" y="${midY}" text-anchor="middle" fill="${T.orange}" font-size="${H < 380 ? 112 : 138}" font-weight="900" letter-spacing="-3" opacity="${a0}">${esc(cfg.multiplier || '~30x')}</text>
+      <text x="540" y="${midY + 48}" text-anchor="middle" fill="${T.white}" font-family="IBM Plex Mono" font-size="24" font-weight="700" letter-spacing="3" opacity="${a0}">${esc(cfg.caption || 'ENERGY TO SHED · PER KG')}</text>
+      ${cfg.subCaption ? `<text x="540" y="${midY + 84}" text-anchor="middle" fill="${T.muted}" font-family="IBM Plex Mono" font-size="19" opacity="${a0}">${esc(cfg.subCaption)}</text>` : ''}`;
+  }
+
+  else if (cfg.viz === 'line_chart') {
+    const pts = cfg.points || [{x:0,y:9},{x:0.5,y:8.2},{x:0.62,y:2.1},{x:1,y:1.47}];
+    const ys = pts.map(pt => pt.y);
+    const maxY = Math.max(...ys) * 1.15, minY = 0;
+    const mapX = nx => 72 + nx * 936;
+    const mapY = vy => (H - 130) - ((vy - minY) / Math.max(0.01, maxY - minY)) * (H - 265);
+    const drawP = easeOutCubic(clamp(p / 0.78));
+    const polyPts = pts.map(pt => `${mapX(pt.x).toFixed(1)},${mapY(pt.y).toFixed(1)}`).join(' ');
+    const evX = mapX(cfg.eventX ?? 0.55);
+    html += `
+      <line x1="72" y1="${H - 130}" x2="1008" y2="${H - 130}" stroke="${T.divider}" stroke-width="2"/>
+      <line x1="72" y1="130" x2="72" y2="${H - 130}" stroke="${T.divider}" stroke-width="2"/>
+      <line x1="${evX}" y1="120" x2="${evX}" y2="${H - 130}" stroke="${T.blue}" stroke-width="2" stroke-dasharray="8 6"/>
+      <text x="${evX + 12}" y="144" fill="${T.blue}" font-family="IBM Plex Mono" font-size="19" font-weight="700">${esc(cfg.eventLabel || 'UPDATE')}</text>
+      <polyline points="${polyPts}" fill="none" stroke="${T.orange}" stroke-width="6" stroke-dasharray="1800" stroke-dashoffset="${1800 * (1 - drawP)}"/>
+      <text x="86" y="124" fill="${T.white}" font-family="IBM Plex Mono" font-size="24" font-weight="700">${esc(cfg.yStartLabel || '')}</text>
+      <text x="996" y="${H - 148}" text-anchor="end" fill="${T.orange}" font-family="IBM Plex Mono" font-size="28" font-weight="700">${esc(cfg.yEndLabel || '')}</text>
+      <text x="72" y="${H - 58}" fill="${T.muted}" font-family="IBM Plex Mono" font-size="19">${esc(cfg.footnote || '')}</text>`;
+  }
+
+  // ── GROUP D: ENGINEERING, PHYSICS & LISTICLE MECHANICS ──
+  else if (cfg.viz === 'roadmap_grid') {
+    const items = cfg.items || [
+      { num: '1', title: 'SPEED SQUARED' }, { num: '2', title: 'NOT FRICTION' }, { num: '3', title: 'DART VS SKYDIVER' },
+      { num: '4', title: 'THE FLIP' },      { num: '5', title: 'THE AIM' },      { num: '6', title: 'CATCH PINS' }
+    ];
+    const hi = cfg.hookIndex ?? cfg.highlightIndex ?? 3;
+    const hAt = cfg.highlightAt ?? 0.50;
+    const padX = 48, gap = 18;
+    const cardW = (1080 - padX * 2 - gap * 2) / 3;
+    const topY = 92;
+    const cardH = Math.min(220, (H - topY - 44 - gap) / 2);
+    items.slice(0, 6).forEach((it, idx) => {
+      const col = idx % 3, row = Math.floor(idx / 3);
+      const x = padX + col * (cardW + gap);
+      const y = topY + row * (cardH + gap);
+      const isHi = idx === hi && p >= hAt;
+      const rev = easeOutExpo((p - idx * 0.06) / 0.14);
+      const bg = isHi ? T.orange : T.cardBg;
+      const ink = isHi ? T.bg : T.white;
+      const numCol = isHi ? T.bg : T.orange;
+      html += `
+        <g transform="translate(${x}, ${y})" opacity="${rev}">
+          <rect width="${cardW}" height="${cardH}" fill="${bg}" stroke="${isHi ? T.orange : T.divider}" stroke-width="2"/>
+          <text x="24" y="54" fill="${numCol}" font-family="IBM Plex Mono" font-size="34" font-weight="700">${esc(it.num || String(idx + 1))}</text>
+          <text x="24" y="${cardH - 32}" fill="${ink}" font-size="28" font-weight="900">${esc(it.title)}</text>
+        </g>`;
+    });
+  }
+
+  else if (cfg.viz === 'step_bars') {
+    const steps = cfg.steps || [
+      { label: 'LANDING BURN', sub: 'IGNITION', revealAt: 0.08 },
+      { label: '13 ENGINES',   sub: 'THROTTLE', revealAt: 0.24 },
+      { label: 'HOVER',        sub: 'ZERO VEL', revealAt: 0.42 },
+      { label: 'CATCH',        sub: 'ARMS LOCK', revealAt: 0.58 }
+    ];
+    const n = steps.length;
+    const gap = 14;
+    const bw = (984 - gap * (n - 1)) / n;
+    steps.forEach((st, i) => {
+      const x = 48 + i * (bw + gap);
+      const rev = st.revealAt ?? (i * 0.18);
+      const act = p >= rev;
+      const ap = act ? easeOutExpo((p - rev) / 0.12) : 0;
+      html += `
+        <g transform="translate(${x}, 110)">
+          <rect width="${bw}" height="156" fill="${T.cardBg}" stroke="${act ? T.orange : T.divider}" stroke-width="${act ? 2 : 1}"/>
+          <rect y="146" width="${act ? bw * ap : 0}" height="10" fill="${T.orange}"/>
+          <text x="18" y="42" fill="${act ? T.orange : T.muted}" font-family="IBM Plex Mono" font-size="18" font-weight="700">0${i + 1}</text>
+          <text x="18" y="92" fill="${act ? T.white : T.muted}" font-size="25" font-weight="900">${esc(st.label)}</text>
+          <text x="18" y="126" fill="${T.muted}" font-family="IBM Plex Mono" font-size="17">${esc(st.sub || '')}</text>
+        </g>`;
+    });
+    const pAt = cfg.punchAt ?? 0.72;
+    if (cfg.punchLines && p >= pAt) {
+      const pp = easeOutExpo((p - pAt) / 0.14);
+      cfg.punchLines.forEach((ln, i) => {
+        html += `<text x="540" y="${356 + i * 62}" text-anchor="middle" fill="${i === 0 ? T.orange : T.white}" font-size="50" font-weight="900" opacity="${pp}">${esc(ln)}</text>`;
+      });
+    }
+  }
+
+  else if (cfg.viz === 'energy_grid') {
+    const cols = cfg.cols || 7, rows = cfg.rows || 4;
+    const totalCells = cols * rows;
+    const cell = Math.min(72, Math.floor((H - 210) / rows));
+    const gap = 8;
+    const litCount = Math.round(totalCells * easeOutCubic(clamp(p / 0.65)));
+    const gridW = cols * (cell + gap) - gap;
+    const gridX = 1032 - gridW;
+    const gridY = 128;
+    // Left 1x1 baseline square
+    const lY = gridY + (rows * (cell + gap) - cell) / 2;
+    html += `
+      <rect x="110" y="${lY}" width="${cell}" height="${cell}" fill="#475569" stroke="${T.slate}" stroke-width="2"/>
+      <text x="${110 + cell / 2}" y="${lY - 22}" text-anchor="middle" fill="${T.white}" font-size="38" font-weight="900">${esc(cfg.leftVal || '~1 MJ')}</text>
+      <text x="${110 + cell / 2}" y="${lY + cell + 34}" text-anchor="middle" fill="${T.muted}" font-family="IBM Plex Mono" font-size="20" font-weight="700">${esc(cfg.leftLabel || 'BOOSTER')}</text>
+      <text x="${(110 + cell + gridX) / 2}" y="${lY + cell / 2 + 12}" text-anchor="middle" fill="${T.muted}" font-family="IBM Plex Mono" font-size="28" font-weight="700">VS</text>`;
+    // Right NxM subdivided orange grid
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const idx = r * cols + c;
+        const cx = gridX + c * (cell + gap);
+        const cyBox = gridY + r * (cell + gap);
+        const lit = idx < litCount;
+        html += `<rect x="${cx}" y="${cyBox}" width="${cell}" height="${cell}" fill="${lit ? T.orange : '#151E2E'}" stroke="${lit ? '#FF8B5E' : T.divider}" stroke-width="1"/>`;
+      }
+    }
+    html += `
+      <text x="${gridX + gridW / 2}" y="${gridY - 22}" text-anchor="middle" fill="${T.orange}" font-size="42" font-weight="900">${esc(cfg.rightVal || '~28 MJ')}</text>
+      <text x="${gridX + gridW / 2}" y="${gridY + rows * (cell + gap) + 30}" text-anchor="middle" fill="${T.white}" font-family="IBM Plex Mono" font-size="20" font-weight="700">${esc(cfg.rightLabel || 'SHIP · ORBITAL RE-ENTRY')}</text>
+      ${cfg.caption ? `<text x="540" y="${H - 28}" text-anchor="middle" fill="${T.muted}" font-family="IBM Plex Mono" font-size="20">${esc(cfg.caption)}</text>` : ''}`;
+  }
+
+  else if (cfg.viz === 'thermal_meter') {
+    const minV = cfg.minVal ?? 0, maxV = cfg.maxVal ?? 1600;
+    const cur = lerp(cfg.startVal ?? 900, cfg.endVal ?? 1400, easeOutCubic(p));
+    const frac = clamp((cur - minV) / Math.max(1, maxV - minV));
+    const barY = Math.round(H * 0.56);
+    const nx = 48 + 984 * frac;
+    html += `
+      <defs>
+        <linearGradient id="thermGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#38BDF8"/>
+          <stop offset="50%" stop-color="#F59E0B"/>
+          <stop offset="80%" stop-color="#FD591E"/>
+          <stop offset="100%" stop-color="#EF4444"/>
+        </linearGradient>
+      </defs>
+      <text x="48" y="122" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22" letter-spacing="3">${esc(cfg.label || 'PEAK PLASMA HEATING')}</text>
+      <text x="48" y="232" fill="${T.orange}" font-size="112" font-weight="900" style="font-variant-numeric:tabular-nums">~${fmtNum(cur)} ${esc(cfg.unit || 'C')}</text>
+      <rect x="48" y="${barY}" width="984" height="44" fill="url(#thermGrad)" stroke="${T.divider}" stroke-width="2"/>
+      <polygon points="${nx},${barY - 18} ${nx - 12},${barY - 2} ${nx + 12},${barY - 2}" fill="${T.white}"/>
+      <line x1="${nx}" y1="${barY}" x2="${nx}" y2="${barY + 56}" stroke="${T.white}" stroke-width="4"/>
+      <text x="48" y="${barY + 86}" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22">${fmtNum(minV)}</text>
+      <text x="1032" y="${barY + 86}" text-anchor="end" fill="${T.red}" font-family="IBM Plex Mono" font-size="22" font-weight="700">${fmtNum(maxV)} ${esc(cfg.unit || 'C')}</text>
+      ${cfg.subLabel ? `<text x="540" y="${H - 36}" text-anchor="middle" fill="${T.white}" font-family="IBM Plex Mono" font-size="22" font-weight="700">${esc(cfg.subLabel)}</text>` : ''}`;
+  }
+
+  else if (cfg.viz === 'orbit_loop') {
+    const cx = 270, ocY = Math.round(H * 0.54), rOrbit = Math.min(148, Math.round(H * 0.30));
+    const ang = -Math.PI / 2 + p * Math.PI * 2 * (cfg.laps || 2.2);
+    const sx = cx + Math.cos(ang) * rOrbit, sy = ocY + Math.sin(ang) * rOrbit;
+    const m1 = lerp(cfg.metric1Start ?? 10, cfg.metric1End ?? 14, easeOutCubic(p));
+    const m2 = lerp(cfg.metric2Start ?? 15.3, cfg.metric2End ?? 22.5, easeOutCubic(p));
+    html += `
+      <circle cx="${cx}" cy="${ocY}" r="${rOrbit}" fill="none" stroke="${T.divider}" stroke-width="3" stroke-dasharray="10 8"/>
+      <circle cx="${cx}" cy="${ocY}" r="${Math.round(rOrbit * 0.55)}" fill="#0C2A4A" stroke="${T.blue}" stroke-width="4"/>
+      <text x="${cx}" y="${ocY + 8}" text-anchor="middle" fill="${T.blue}" font-family="IBM Plex Mono" font-size="22" font-weight="700">${esc(cfg.planetLabel || 'EARTH')}</text>
+      <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="12" fill="${T.orange}" stroke="${T.white}" stroke-width="3"/>
+      <text x="540" y="${ocY - 82}" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22" letter-spacing="3">${esc(cfg.metric1Label || 'ORBITS')}</text>
+      <text x="540" y="${ocY - 2}" fill="${T.white}" font-size="94" font-weight="900" style="font-variant-numeric:tabular-nums">${fmtNum(m1, cfg.metric1Decimals || 0)}${esc(cfg.metric1Suffix || '')}</text>
+      <text x="540" y="${ocY + 68}" fill="${T.muted}" font-family="IBM Plex Mono" font-size="22" letter-spacing="3">${esc(cfg.metric2Label || 'MISSION TIME')}</text>
+      <text x="540" y="${ocY + 148}" fill="${T.orange}" font-size="88" font-weight="900" style="font-variant-numeric:tabular-nums">${fmtNum(m2, cfg.metric2Decimals ?? 1)}${esc(cfg.metric2Suffix || ' H')}</text>`;
+  }
+
+  else if (cfg.viz === 'engine_cluster') {
+    const rings = cfg.rings || [3, 10, 20];
+    const failed = new Set(cfg.failedIndices || [28]);
+    const radii = [32, 82, 134];
+    const cx = 250, ecY = Math.round(H * 0.55);
+    const total = rings.reduce((a, b) => a + b, 0);
+    const lit = Math.round(total * easeOutExpo(clamp(p / 0.45)));
+    let idx = 0;
+    html += `<circle cx="${cx}" cy="${ecY}" r="164" fill="#0B1220" stroke="${T.divider}" stroke-width="3"/>`;
+    rings.forEach((count, ri) => {
+      const r = radii[ri] || (32 + ri * 50);
+      for (let k = 0; k < count; k++) {
+        const a = (k / count) * Math.PI * 2 - Math.PI / 2;
+        const ex = cx + Math.cos(a) * r, ey = ecY + Math.sin(a) * r;
+        const isFail = failed.has(idx);
+        const isLit = idx < lit && !isFail;
+        const fill = isFail ? '#181E2B' : (isLit ? T.orange : '#233044');
+        const stroke = isFail ? T.red : (isLit ? '#FF9A70' : T.divider);
+        html += `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="13" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+        idx++;
+      }
+    });
+    const fuel = lerp(cfg.gaugeStart ?? 68, cfg.gaugeEnd ?? 14, easeOutCubic(p));
+    html += `
+      <text x="470" y="${ecY - 82}" fill="${T.white}" font-size="64" font-weight="900">${esc(cfg.headline || `${total - failed.size} / ${total} RELIT`)}</text>
+      <text x="470" y="${ecY - 34}" fill="${T.red}" font-family="IBM Plex Mono" font-size="22" font-weight="700" letter-spacing="2">${esc(cfg.sub || '1 OUTER ENGINE FAILED')}</text>
+      <text x="470" y="${ecY + 42}" fill="${T.muted}" font-family="IBM Plex Mono" font-size="21">${esc(cfg.gaugeLabel || 'PROPELLANT MARGIN')}</text>
+      <text x="1032" y="${ecY + 42}" text-anchor="end" fill="${T.red}" font-family="IBM Plex Mono" font-size="28" font-weight="700">${Math.round(fuel)}%</text>
+      <rect x="470" y="${ecY + 60}" width="562" height="36" fill="#0F172A" stroke="${T.divider}" stroke-width="2"/>
+      <rect x="470" y="${ecY + 60}" width="${Math.max(10, 562 * fuel / 100)}" height="36" fill="${T.red}"/>
+      <text x="470" y="${ecY + 132}" fill="${T.white}" font-family="IBM Plex Mono" font-size="21">${esc(cfg.gaugeSub || 'BURN ENDED EARLY')}</text>`;
+  }
+
+  else if (cfg.viz === 'altitude_scale') {
+    const cps = cfg.checkpoints || [
+      { alt: '600 KM', label: 'NOMINAL ORBIT', color: T.blue },
+      { alt: '345 KM', label: 'DECAY THRESHOLD', color: T.amber },
+      { alt: '275 KM', label: 'CRITICAL LOSS', color: T.red }
+    ];
+    const topY = 122, span = Math.max(180, H - 220);
+    const step = span / Math.max(1, cps.length - 1);
+    html += `<line x1="112" y1="${topY}" x2="112" y2="${H - 70}" stroke="${T.divider}" stroke-width="4"/>`;
+    cps.forEach((c, i) => {
+      const y = topY + i * step;
+      const rev = easeOutExpo((p - i * 0.24) / 0.18);
+      html += `
+        <g opacity="${rev}">
+          <circle cx="112" cy="${y}" r="12" fill="${c.color || T.orange}"/>
+          <text x="156" y="${y + 12}" fill="${c.color || T.white}" font-size="48" font-weight="900">${esc(c.alt)}</text>
+          <text x="470" y="${y + 8}" fill="${T.muted}" font-family="IBM Plex Mono" font-size="23" letter-spacing="2">${esc(c.label)}</text>
+        </g>`;
+    });
+    html += `
+      <rect x="0" y="${H - 50}" width="1080" height="50" fill="rgba(56,189,248,0.16)"/>
+      <line x1="0" y1="${H - 50}" x2="1080" y2="${H - 50}" stroke="${T.blue}" stroke-width="3"/>
+      <text x="540" y="${H - 18}" text-anchor="middle" fill="${T.blue}" font-family="IBM Plex Mono" font-size="20" font-weight="700" letter-spacing="4">${esc(cfg.horizonLabel || 'ATMOSPHERIC INTERFACE')}</text>`;
+  }
+
+  svgEl.innerHTML = html;
+}
+
+// ==============================================================================
+// DETERMINISTIC FRAME RENDERER: window.renderAt(t)
+// ==============================================================================
+window.EPISODE = EPISODE;
+window.renderAt = async function(t) {
+  t = clamp(t, 0, EPISODE.duration);
+  let sceneIdx = 0;
+  while (sceneIdx + 1 < SCENE_STARTS.length && t >= SCENE_STARTS[sceneIdx + 1]) sceneIdx++;
+  const scene = EPISODE.scenes[sceneIdx];
+  const sceneDur = Math.max(0.01, scene.end - scene.start);
+  const localT = t - scene.start;
+  const p = clamp(localT / sceneDur);
+  const wipeProg = clamp(localT / 0.28);
+
+  const layout = scene.layout || 'standard';
+  stage.className = `layout-${layout}`;
+
+  // Zone 1 Header
+  eyebrowEl.textContent = scene.eyebrow;
+  eyebrowEl.className = scene.part > 0 ? 'part-active' : '';
+  headlineEl.className = scene.headline.length > 1 ? 'two-line' : '';
+  headlineEl.innerHTML = scene.headline.map((line, i) =>
+    `<div class="${i === scene.headlineAccentLine ? 'accent' : ''}">${esc(line)}</div>`
+  ).join('');
+
+  // Progress Bar
+  if (scene.part > 0) {
+    progressBar.classList.remove('hidden');
+    segs.forEach((seg, idx) => {
+      const partIdx = idx + 1;
+      const fill = seg.querySelector('.seg-fill');
+      seg.classList.remove('done', 'active');
+      fill.style.width = '0%';
+      if (partIdx < scene.part) seg.classList.add('done');
+      else if (partIdx === scene.part) {
+        seg.classList.add('active');
+        const span = PART_SPANS.get(scene.part);
+        const pStart = span ? span.start : scene.start;
+        const pEnd = span ? span.end : scene.end;
+        fill.style.width = `${clamp((t - pStart) / Math.max(0.01, pEnd - pStart)) * 100}%`;
+      }
+    });
+  } else {
+    progressBar.classList.add('hidden');
+  }
+
+  // Compute Dynamic Geometry (supports all 5 layouts + elastic splitY)
+  let z2H = 678, z3Top = 1055, z3H = 518, showZ3 = true, showZ4 = true;
+  if (layout === 'cold_open_full') {
+    z2H = 1552; showZ3 = false; showZ4 = false;
+  } else if (layout === 'hook_full') {
+    z2H = 1205; showZ3 = false; showZ4 = true;
+  } else if (layout === 'double_deck') {
+    z2H = 585; z3Top = 962; z3H = 611; showZ3 = true; showZ4 = true;
+  } else if (layout === 'tall_media') {
+    z2H = 892; z3Top = 1269; z3H = 304; showZ3 = true; showZ4 = true;
+  } else {
+    const sy = scene.splitY ? clamp(Math.round(scene.splitY), 760, 1380) : 1055;
+    z2H = sy - 9 - 368;
+    z3Top = sy;
+    z3H = 1573 - sy;
+  }
+
+  z2El.style.height = `${z2H}px`;
+  z3El.style.display = showZ3 ? 'block' : 'none';
+  z3El.style.top = `${z3Top}px`;
+  z3El.style.height = `${z3H}px`;
+  z4El.style.display = showZ4 ? 'block' : 'none';
+  if (!RENDER_MODE) {
+    const spEl = document.getElementById('safe-splity');
+    spEl.style.display = showZ3 ? 'block' : 'none';
+    spEl.style.top = `${z3Top}px`;
+    document.getElementById('safe-splity-label').textContent = `splitY: ${z3Top} (${layout})`;
+  }
+
+  // Zone 2 Content: double_deck vs z2_split vs single z2
+  if (layout === 'double_deck' && scene.z2_deck) {
+    z2Single.style.display = 'none';
+    z2SplitWrap.classList.remove('active');
+    z2DeckSq.className = `badge-sq ${scene.z2_deck.badgeType || 'data'}`;
+    z2DeckSrc.textContent = scene.z2_deck.badgeSource || 'DATA';
+    z2DeckCat.textContent = scene.z2_deck.category || '';
+    z2DeckSvg.setAttribute('viewBox', `0 0 1080 ${z2H}`);
+    renderViz(z2DeckSvg, scene.z2_deck, p, localT, t, z2H);
+  } else if (scene.z2_split) {
+    z2Single.style.display = 'none';
+    z2SplitWrap.classList.add('active');
+    await setMedia('z2L', scene.z2_split.left, localT, sceneDur, wipeProg);
+    await setMedia('z2R', scene.z2_split.right, localT, sceneDur, wipeProg);
+  } else {
+    z2SplitWrap.classList.remove('active');
+    z2Single.style.display = 'block';
+    await setMedia('z2', scene.z2, localT, sceneDur, wipeProg);
+  }
+
+  // Zone 3 Telemetry Canvas
+  if (showZ3 && scene.z3) {
+    const isSolidOrange = scene.z3.viz === 'orange_banner';
+    z3El.classList.toggle('solid-orange', isSolidOrange);
+    z3Badge.classList.toggle('hidden', isSolidOrange);
+    z3BadgeSq.className = `badge-sq ${scene.z3.badgeType || (scene.z3.viz === 'triple_poll' ? 'poll' : 'data')}`;
+    z3BadgeSrc.textContent = scene.z3.badgeSource || (scene.z3.viz === 'triple_poll' ? 'YOU' : 'DATA');
+    z3Cat.textContent = scene.z3.category || (scene.z3.viz === 'triple_poll' ? 'PICK ONE' : '');
+    z3Svg.setAttribute('viewBox', `0 0 1080 ${z3H}`);
+    renderViz(z3Svg, scene.z3, p, localT, t, z3H);
+  }
+
+  // Zone 4 Context Strip
+  if (showZ4 && scene.z4) {
+    await setMedia('z4', scene.z4, localT, sceneDur, wipeProg);
+  }
+
+  if (!RENDER_MODE) document.getElementById('scene-pill').textContent = scene.id;
+};
+
+// Interactive Preview Loop
+const btnPlay = document.getElementById('btn-play');
+const scrubber = document.getElementById('scrubber');
+const readout = document.getElementById('time-readout');
+scrubber.max = EPISODE.duration;
+
+const fmtTime = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`;
+let playing = false, curT = 0, lastWall = 0;
+
+function tick(now) {
+  if (playing) {
+    curT = (!voAudio.paused && !isNaN(voAudio.currentTime)) ? voAudio.currentTime : curT + (now - lastWall) / 1000;
+    if (curT >= EPISODE.duration) { playing = false; btnPlay.textContent = 'PLAY'; curT = EPISODE.duration; }
+    scrubber.value = curT;
+    readout.textContent = `${fmtTime(curT)} / ${fmtTime(EPISODE.duration)}`;
+    window.renderAt(curT);
+  }
+  lastWall = now;
+  requestAnimationFrame(tick);
+}
+if (!RENDER_MODE) {
+  requestAnimationFrame(tick);
+  readout.textContent = `00:00.00 / ${fmtTime(EPISODE.duration)}`;
+  window.renderAt(0);
+}
+
+function jumpTo(t) {
+  curT = clamp(t, 0, EPISODE.duration);
+  scrubber.value = curT;
+  if (playing) voAudio.currentTime = curT;
+  readout.textContent = `${fmtTime(curT)} / ${fmtTime(EPISODE.duration)}`;
+  window.renderAt(curT);
+}
+function togglePlay() {
+  playing = !playing;
+  btnPlay.textContent = playing ? 'PAUSE' : 'PLAY';
+  if (playing) { voAudio.currentTime = curT; voAudio.play().catch(() => {}); }
+  else voAudio.pause();
+}
+btnPlay.onclick = togglePlay;
+scrubber.oninput = () => jumpTo(parseFloat(scrubber.value));
+document.getElementById('btn-prev').onclick = () => {
+  let idx = 0; while (idx + 1 < SCENE_STARTS.length && curT >= SCENE_STARTS[idx + 1]) idx++;
+  jumpTo(EPISODE.scenes[Math.max(0, idx - 1)].start);
+};
+document.getElementById('btn-next').onclick = () => {
+  let idx = 0; while (idx + 1 < SCENE_STARTS.length && curT >= SCENE_STARTS[idx + 1]) idx++;
+  jumpTo(EPISODE.scenes[Math.min(EPISODE.scenes.length - 1, idx + 1)].start);
+};
+const beatMarks = [];
+function logBeat() {
+  const sceneId = document.getElementById('scene-pill').textContent;
+  const mark = { time: Number(curT.toFixed(3)), scene: sceneId };
+  beatMarks.push(mark);
+  console.log(`[BEAT MARK #${beatMarks.length}] t = ${mark.time.toFixed(3)}s (${sceneId})`);
+}
+function exportBeatMarks() {
+  const payload = JSON.stringify({ episode: EPISODE.title, duration: EPISODE.duration, marks: beatMarks }, null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${EPISODE.title || 'episode'}_beat_marks.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function toggleSafeOverlay() {
+  document.getElementById('safe-overlay').classList.toggle('visible');
+}
+document.getElementById('btn-tap').onclick = logBeat;
+document.getElementById('btn-export').onclick = exportBeatMarks;
+document.getElementById('btn-safe').onclick = toggleSafeOverlay;
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  const k = e.key.toLowerCase();
+  if (k === 't') logBeat();
+  if (k === 'e') exportBeatMarks();
+  if (k === 's') toggleSafeOverlay();
+  if (k === 'n') document.getElementById('btn-next').click();
+  if (k === 'p') document.getElementById('btn-prev').click();
+});
+</script>
+</body>
+</html>

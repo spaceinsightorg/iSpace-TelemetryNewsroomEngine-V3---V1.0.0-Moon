@@ -1,0 +1,82 @@
+{
+  "slug": "telemetry-split-doc",
+  "version": "1.1.0",
+  "release": "Moon",
+  "name": "Telemetry Split-Doc",
+  "developer": "Space Insight Org",
+  "maintainer": "Space Insight Org",
+  "category": "01 Edit & Documentary",
+  "aspect": "9:16",
+  "resolution": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "palette": {
+    "bg": "#080D15",
+    "cardBg": "#0D1422",
+    "grid": "#10171F",
+    "divider": "#1E293B",
+    "orange": "#FD591E",
+    "red": "#EF4444",
+    "green": "#22C55E",
+    "blue": "#38BDF8",
+    "amber": "#F59E0B",
+    "white": "#FFFFFF",
+    "muted": "#8B95A5",
+    "slate": "#94A3B8"
+  },
+  "grid": {
+    "cellSizePx": 40,
+    "gutterPx": 9,
+    "zones": {
+      "z1_header": [
+        0,
+        359
+      ],
+      "z2_media_default": [
+        368,
+        1046
+      ],
+      "z3_telemetry_default": [
+        1055,
+        1573
+      ],
+      "z4_context": [
+        1582,
+        1920
+      ]
+    },
+    "elasticSplitYRange": [
+      760,
+      1380
+    ],
+    "layouts": [
+      "standard",
+      "hook_full",
+      "cold_open_full",
+      "tall_media",
+      "double_deck"
+    ],
+    "supportsZ2Split": true,
+    "progressBar": {
+      "defaultSegments": 6,
+      "y": [
+        330,
+        339
+      ],
+      "marginX": 48,
+      "gapPx": 12
+    }
+  },
+  "transitions": {
+    "wipeDurationSec": 0.28,
+    "easing": "cubic-bezier(0.16, 1, 0.3, 1)"
+  },
+  "motionModuleCount": 28,
+  "demos": [
+    "examples/demo-minimal/episode.js",
+    "examples/artemis-ii/episode.js",
+    "examples/engineering-explainer/episode.js"
+  ]
+}

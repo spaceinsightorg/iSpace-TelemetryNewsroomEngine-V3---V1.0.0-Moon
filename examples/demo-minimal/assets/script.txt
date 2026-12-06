@@ -1,0 +1,3 @@
+Four seconds after ignition, the vehicle cleared the tower and pitched downrange.
+Telemetry locked onto orbit at twenty-eight thousand kilometers per hour.
+Every frame you are watching rendered directly from code in under five minutes.
